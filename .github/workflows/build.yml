@@ -1,0 +1,336 @@
+name: Gerar APK Turbo Mouse
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Montar Projeto Android
+        run: |
+          mkdir -p app/src/main/java/com/turbomouse/app app/src/main/assets
+          HTML_SRC=$(ls *.html 2>/dev/null | head -n 1)
+          cp "$HTML_SRC" app/src/main/assets/index.html
+
+          cat << 'EOF' > settings.gradle.kts
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "TurboMouse"
+          include(":app")
+          EOF
+
+          cat << 'EOF' > build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.5.0" apply false
+              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+          }
+          EOF
+
+          cat << 'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          EOF
+
+          cat << 'EOF' > app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.turbomouse.app"
+              compileSdk = 34
+              defaultConfig {
+                  applicationId = "com.turbomouse.app"
+                  minSdk = 21
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:tools="http://schemas.android.com/tools">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+              <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+              <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+                  tools:ignore="QueryAllPackagesPermission" />
+              <application
+                  android:allowBackup="true"
+                  android:hardwareAccelerated="true"
+                  android:label="Turbo Mouse"
+                  android:supportsRtl="true"
+                  android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  <service android:name=".FloatingService" android:exported="false" />
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/turbomouse/app/MainActivity.kt
+          package com.turbomouse.app
+
+          import android.annotation.SuppressLint
+          import android.app.Activity
+          import android.app.ActivityManager
+          import android.content.Context
+          import android.content.Intent
+          import android.content.pm.PackageManager
+          import android.net.Uri
+          import android.os.Build
+          import android.os.Bundle
+          import android.provider.Settings
+          import android.view.Display
+          import android.view.View
+          import android.view.WindowInsets
+          import android.view.WindowInsetsController
+          import android.view.WindowManager
+          import android.webkit.JavascriptInterface
+          import android.webkit.WebChromeClient
+          import android.webkit.WebSettings
+          import android.webkit.WebView
+          import android.webkit.WebViewClient
+          import org.json.JSONArray
+          import org.json.JSONObject
+
+          class MainActivity : Activity() {
+              private lateinit var webView: WebView
+
+              @SuppressLint("SetJavaScriptEnabled")
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  webView = WebView(this).apply {
+                      setLayerType(View.LAYER_TYPE_HARDWARE, null)
+                      settings.javaScriptEnabled = true
+                      settings.domStorageEnabled = true
+                      settings.allowFileAccess = true
+                      settings.cacheMode = WebSettings.LOAD_DEFAULT
+                      webViewClient = WebViewClient()
+                      webChromeClient = WebChromeClient()
+                      addJavascriptInterface(TurboMouseBridge(), "TurboMouseBridge")
+                  }
+                  setContentView(webView)
+                  webView.loadUrl("file:///android_asset/index.html")
+              }
+
+              @Deprecated("Deprecated in Java")
+              override fun onBackPressed() {
+                  if (this::webView.isInitialized && webView.canGoBack()) {
+                      webView.goBack()
+                  } else {
+                      @Suppress("DEPRECATION")
+                      super.onBackPressed()
+                  }
+              }
+
+              inner class TurboMouseBridge {
+                  @JavascriptInterface
+                  fun getInstalledApps(): String {
+                      val pm = packageManager
+                      val intent = Intent(Intent.ACTION_MAIN, null).apply {
+                          addCategory(Intent.CATEGORY_LAUNCHER)
+                      }
+                      val list = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                          pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
+                      } else {
+                          @Suppress("DEPRECATION")
+                          pm.queryIntentActivities(intent, 0)
+                      }
+                      val arr = JSONArray()
+                      val seen = HashSet<String>()
+                      for (ri in list) {
+                          val pkg = ri.activityInfo.packageName
+                          if (pkg == packageName || !seen.add(pkg)) continue
+                          val label = ri.loadLabel(pm).toString()
+                          arr.put(JSONObject().apply {
+                              put("name", label)
+                              put("pkg", pkg)
+                              put("cat", if (pkg.contains("freefire", true) || pkg.contains("game", true)) "fps" else "other")
+                          })
+                      }
+                      return arr.toString()
+                  }
+
+                  @JavascriptInterface
+                  fun activateGameMode(jsonStr: String): String {
+                      runOnUiThread {
+                          window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                              window.setSustainedPerformanceMode(true)
+                          }
+                          val d: Display? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display
+                          else @Suppress("DEPRECATION") windowManager.defaultDisplay
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                              d?.supportedModes?.maxByOrNull { it.refreshRate }?.let { m ->
+                                  window.attributes = window.attributes.apply { preferredDisplayModeId = m.modeId }
+                              }
+                          }
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                              window.insetsController?.let { c ->
+                                  c.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+                                  c.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                              }
+                          }
+                      }
+                      cleanMemory("{}")
+                      return "OK"
+                  }
+
+                  @JavascriptInterface
+                  fun deactivateGameMode(jsonStr: String) {
+                      runOnUiThread {
+                          window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) window.setSustainedPerformanceMode(false)
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                              window.insetsController?.show(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+                          }
+                      }
+                  }
+
+                  @JavascriptInterface
+                  fun cleanMemory(jsonStr: String) {
+                      runOnUiThread { webView.clearCache(false) }
+                      val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+                      @Suppress("DEPRECATION")
+                      am.runningAppProcesses?.forEach { if (it.processName != packageName) am.killBackgroundProcesses(it.processName) }
+                      System.gc()
+                  }
+
+                  @JavascriptInterface
+                  fun launchApp(pkg: String) {
+                      packageManager.getLaunchIntentForPackage(pkg)?.let {
+                          it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                          startActivity(it)
+                      }
+                  }
+
+                  @JavascriptInterface
+                  fun startFloatingOverlay(): String {
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this@MainActivity)) {
+                          startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                          return "PERMISSION"
+                      }
+                      startService(Intent(this@MainActivity, FloatingService::class.java))
+                      return "OK"
+                  }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/turbomouse/app/FloatingService.kt
+          package com.turbomouse.app
+
+          import android.app.Service
+          import android.content.Intent
+          import android.graphics.Color
+          import android.graphics.PixelFormat
+          import android.graphics.Typeface
+          import android.graphics.drawable.GradientDrawable
+          import android.os.Build
+          import android.os.IBinder
+          import android.view.Gravity
+          import android.view.MotionEvent
+          import android.view.WindowManager
+          import android.widget.TextView
+          import kotlin.math.abs
+
+          class FloatingService : Service() {
+              private lateinit var wm: WindowManager
+              private lateinit var bubble: TextView
+              override fun onBind(intent: Intent?): IBinder? = null
+
+              override fun onCreate() {
+                  super.onCreate()
+                  wm = getSystemService(WINDOW_SERVICE) as WindowManager
+                  val bg = GradientDrawable().apply {
+                      shape = GradientDrawable.OVAL
+                      setColor(Color.parseColor("#0A1326"))
+                      setStroke(4, Color.parseColor("#19D3FF"))
+                  }
+                  bubble = TextView(this).apply {
+                      text = "TM"
+                      setTextColor(Color.parseColor("#19D3FF"))
+                      textSize = 16f
+                      setTypeface(typeface, Typeface.BOLD_ITALIC)
+                      gravity = Gravity.CENTER
+                      background = bg
+                      val size = (56 * resources.displayMetrics.density).toInt()
+                      width = size; height = size
+                  }
+                  val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                  else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
+                  val params = WindowManager.LayoutParams(
+                      WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                      type, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT
+                  ).apply { gravity = Gravity.TOP or Gravity.START; x = 20; y = 320 }
+                  var sx = 0; var sy = 0; var tx = 0f; var ty = 0f
+                  bubble.setOnTouchListener { _, ev ->
+                      when (ev.action) {
+                          MotionEvent.ACTION_DOWN -> { sx = params.x; sy = params.y; tx = ev.rawX; ty = ev.rawY; true }
+                          MotionEvent.ACTION_MOVE -> { params.x = sx + (ev.rawX - tx).toInt(); params.y = sy + (ev.rawY - ty).toInt(); wm.updateViewLayout(bubble, params); true }
+                          MotionEvent.ACTION_UP -> {
+                              if (abs(ev.rawX - tx) < 10 && abs(ev.rawY - ty) < 10) {
+                                  startActivity(Intent(this, MainActivity::class.java).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP) })
+                              }
+                              true
+                          }
+                          else -> false
+                      }
+                  }
+                  wm.addView(bubble, params)
+              }
+
+              override fun onDestroy() {
+                  super.onDestroy()
+                  if (::bubble.isInitialized) wm.removeView(bubble)
+              }
+          }
+          EOF
+
+      - name: Compilar APK
+        run: gradle assembleDebug
+
+      - name: Disponibilizar APK para Download
+        uses: actions/upload-artifact@v4
+        with:
+          name: TurboMouse-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
