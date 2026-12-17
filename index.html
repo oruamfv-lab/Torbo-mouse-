@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<title>Turbo Mouse</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060b16">
+<style>
+:root{--bg:#060b16;--card:#0d1526;--c2:#09101f;--line:#1b2b4a;--tx:#eef3ff;--mut:#8494b8;--c1:#19d3ff;--c2b:#2563ff;--ok:#2ee59d;--warn:#ffb020;--red:#ff2244;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html.no-anim *{transition:none!important;animation:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,sans-serif;max-width:520px;margin-inline:auto;padding:14px 14px 88px;min-height:100vh}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.logo{font-weight:900;font-style:italic;font-size:22px}.logo b{color:var(--c1)}
+.hright{display:flex;gap:8px;align-items:center}
+.pill{font-size:11px;font-weight:700;padding:5px 10px;border-radius:99px;background:#0d2239;border:1px solid #19d3ff55;color:var(--ok)}
+.hudRow{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:10px;font-size:13px;font-weight:700;color:var(--mut)}
+.sw{appearance:none;width:48px;height:26px;border-radius:99px;background:#1f2d4d;position:relative;border:0;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}.sw:checked{background:var(--c1)}.sw:checked::after{left:25px;background:#041224}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:12px}
+.focusBox{border-color:#19d3ff66}
+.focusHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gico{width:44px;height:44px;border-radius:12px;background:#132549;border:1px solid #2b4a85;display:grid;place-items:center;font-weight:900;color:var(--c1);flex:none}
+.statsRow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.statBox{background:var(--c2);border:1px solid var(--line);border-radius:12px;padding:9px 8px;text-align:center}
+.statBox b{display:block;font-size:15px;color:var(--ok)}.statBox span{display:block;font-size:10.5px;color:var(--mut);margin-top:2px}
+.rowHead{display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px}.rowHead h3{margin:0;font-size:13px;color:var(--mut)}
+.smbtn{padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:12px;font-weight:700}.smbtn.cy{border-color:var(--c1);color:var(--c1);background:#0d2239}
+.gcard{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px 12px;margin-bottom:8px}.gcard.sel{border-color:var(--c1)}
+.ginfo{flex:1;min-width:0}.ginfo b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.tag{font-size:10px;padding:2px 7px;border-radius:99px;background:#0e1d38;border:1px solid #19d3ff33;color:#9cc9ff}
+.playBtn{width:42px;height:42px;border-radius:12px;border:0;background:var(--c1);color:#031224;font-size:18px;font-weight:900;display:grid;place-items:center;flex:none}
+.tabs{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr);background:#080e1c;border-top:1px solid var(--line);padding:6px 4px;z-index:20}
+.tabs button{background:none;border:0;color:var(--mut);font-size:11px;padding:6px 2px;border-radius:10px}.tabs button span{display:block;font-size:18px}.tabs button[aria-selected=true]{color:var(--c1);font-weight:700;background:#19d3ff14}
+.pg{display:none}.pg.on{display:block}h2{margin:0 0 10px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+.bar{height:8px;border-radius:99px;background:#172542;overflow:hidden;margin:6px 0}.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--c2b),var(--c1));width:0%}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.citem{font-size:12px;color:var(--mut)}.citem div{display:flex;justify-content:space-between;color:var(--tx)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 4px}input,select{width:100%;background:var(--c2);border:1px solid var(--line);border-radius:10px;padding:10px}
+input[type=range]{padding:0;accent-color:var(--c1)}input[type=color]{padding:3px;height:40px}
+.go{width:100%;margin-top:12px;border:0;border-radius:999px;padding:12px;font-weight:800;background:linear-gradient(90deg,var(--c2b),var(--c1));color:#031224}.ghost{background:var(--c2);border:1px solid var(--line);color:var(--tx)}
+.go.active{background:linear-gradient(90deg,#cc1133,#ff4466);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chip{padding:6px 11px;border-radius:99px;border:1px solid var(--line);background:var(--c2);font-size:12px;color:var(--mut)}.chip.on{border-color:var(--c1);color:var(--c1);background:#19d3ff1a}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:7px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-weight:700;color:var(--c1)}
+.tg{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);gap:10px;font-size:14px}.tg:last-child{border:0}
+.note{font-size:12px;color:var(--mut);margin:8px 0 0;line-height:1.4}
+.mbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.mb{padding:8px;border-radius:10px;background:var(--c2);border:1px solid var(--line);text-align:center;font-size:11.5px;color:var(--mut)}.mb.hit{border-color:var(--ok);background:#0f3a2a;color:var(--ok);font-weight:700}
+#pad{height:84px;border:1px dashed var(--c1);border-radius:12px;background:#070d1c;display:grid;place-items:center;text-align:center;font-size:12px;color:var(--mut);margin-top:8px;touch-action:none}
+.ledPrev{height:12px;border-radius:99px;margin:8px 0;border:1px solid var(--line);background:var(--c1)}.ledPrev.rainbow{background:linear-gradient(90deg,#ff3b5c,#ffb020,#2ee59d,#19d3ff,#a855f7)}.ledPrev.off{opacity:.12}
+.modal{position:fixed;inset:0;background:#000c;display:none;align-items:flex-end;justify-content:center;z-index:70}.modal.on{display:flex}
+.modal>div{background:var(--card);border-top:1px solid var(--line);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:16px;max-height:86%;overflow:auto}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#13213e;border:1px solid var(--c1);padding:10px 16px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:99;max-width:90%;text-align:center}#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><b>TM</b> TURBO MOUSE</div>
+  <div class="hright">
+    <button class="smbtn cy" id="permBtn">🔔 Permissões</button>
+    <div class="pill" id="modeBadge">TM Engine</div>
+  </div>
+</header>
+
+<section class="pg on" id="p0">
+  <div class="hudRow"><span>Bola Flutuante sobre o Jogo (HUD)</span><input type="checkbox" class="sw" id="hudSw"></div>
+
+  <div class="card focusBox" style="margin-top:0">
+    <div class="focusHead">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <div class="gico" id="selIco">FF</div>
+        <div style="min-width:0">
+          <div style="font-size:11px;color:var(--c1);font-weight:700">JOGO EM FOCO NO MODO BOOSTER</div>
+          <b id="selName" style="font-size:17px">Free Fire</b>
+        </div>
+      </div>
+      <select id="fpsCap" style="width:auto;padding:7px 10px;font-size:12.5px">
+        <option value="90" selected>Até 90 FPS</option>
+        <option value="60">60 FPS</option>
+      </select>
+    </div>
+
+    <div class="statsRow">
+      <div class="statBox"><b id="stMem">0 MB</b><span>RAM liberada</span></div>
+      <div class="statBox"><b id="stApps">0 apps</b><span>Apps fechados</span></div>
+      <div class="statBox"><b id="stHz">-- Hz</b><span>FPS / Temp</span></div>
+    </div>
+
+    <button class="go" id="optBtn">⚡ OTIMIZAR & FOCAR NO JOGO</button>
+    <div class="row2" style="margin-top:8px">
+      <button class="go ghost" id="launchSelBtn" style="margin-top:0">▶ Abrir Jogo</button>
+      <button class="go ghost" id="restBtn" style="margin-top:0">Restaurar Padrão</button>
+    </div>
+    <p class="note" id="optStatus">Otimiza RAM, limpa cache e foca o Modo Gamer apenas no jogo selecionado acima (até 90 FPS ou máximo suportado da tela).</p>
+  </div>
+
+  <div class="rowHead"><h3>MEUS JOGOS</h3><button class="smbtn cy" id="addBtn">＋ Adicionar Jogo</button></div>
+  <div id="gamesBox"></div>
+</section>
+
+<section class="pg" id="p1">
+  <div class="card"><h2><span>CPU / Núcleos</span><span id="pCpu" style="color:var(--c1)">--</span></h2><div class="cgrid" id="cpuCores"></div></div>
+  <div class="card"><h2><span>RAM</span><span id="pRamPct" style="color:var(--c1)">--</span></h2><div class="bar"><i id="pRamBar"></i></div><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mut)"><span>Em uso</span><b id="pRamTxt" style="color:var(--tx)">--</b></div></div>
+  <div class="card"><h2><span>Armazenamento</span><span id="pStoPct" style="color:var(--c1)">--</span></h2><div class="bar"><i id="pStoBar"></i></div><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mut)"><span>Em uso</span><b id="pStoTxt" style="color:var(--tx)">--</b></div></div>
+  <div class="card"><h2><span>FPS & Tela</span><span id="pFps" style="color:var(--ok)">-- FPS</span></h2><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mut)"><span>Máximo suportado</span><b id="pHz" style="color:var(--tx)">-- Hz</b></div></div>
+  <div class="card"><h2><span>Temperatura & Bateria</span><span id="pTmp" style="color:var(--c1)">--°C</span></h2><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mut)"><span>Bateria</span><b id="pBat" style="color:var(--tx)">--%</b></div></div>
+</section>
+
+<section class="pg" id="p2">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;font-size:13px"><span>Original</span><b id="scrOrig">--</b></div>
+    <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:4px"><span>Agora</span><b id="scrNow" style="color:var(--c1)">--</b></div>
+  </div>
+  <div class="card">
+    <h2>Resolução & Largura</h2>
+    <div class="row3">
+      <div><label>Largura</label><input id="rw" type="number" inputmode="numeric"></div>
+      <div><label>Altura</label><input id="rh" type="number" inputmode="numeric"></div>
+      <div><label>DPI</label><input id="rd" type="number" inputmode="numeric"></div>
+    </div>
+    <div class="row2"><button class="go" id="applyRes">Aplicar</button><button class="go ghost" id="resetRes">Restaurar</button></div>
+    <label>Presets rápidos</label>
+    <div class="chips" id="resChips"><button class="chip" data-p="720">720p (+FPS)</button><button class="chip" data-p="900">900p</button><button class="chip" data-p="1080">1080p</button><button class="chip" data-p="stretch">Esticar 4:3</button></div>
+  </div>
+  <div class="card">
+    <h2><span>Esticar tela <small id="stFactor" style="color:var(--c1)">1.30x</small></span><input type="checkbox" class="sw" id="stretchSw"></h2>
+    <div class="chips" id="stChips"><button class="chip" data-f="1.20">1.20x</button><button class="chip on" data-f="1.30">1.30x</button><button class="chip" data-f="1.40">1.40x</button></div>
+    <p class="note" id="privStatus">Verificando Shizuku / Root...</p>
+    <div class="row2" style="margin-top:8px"><button class="go ghost" id="shiBtn" style="margin-top:0">Ativar Shizuku</button><button class="go ghost" id="rootBtn" style="margin-top:0">Verificar Root</button></div>
+  </div>
+</section>
+
+<section class="pg" id="p3">
+  <div class="card">
+    <h2>Sensibilidade Free Fire · GG Mouse Pro 3</h2>
+    <div class="row2"><div><label>DPI do Mouse</label><input id="dpi" type="number" value="800"></div><div><label>Ponteiro (-7 a +7)</label><input id="ptr" type="number" min="-7" max="7" value="0"></div></div>
+    <div class="row2"><div><label>Estilo</label><select id="style"><option value="capa">Só Capa</option><option value="rush">Rush / X1</option><option value="bal" selected>Equilibrado</option><option value="camp">Preciso</option></select></div><div><label>Arma</label><select id="wep"><option value="all">Geral</option><option value="smg">SMG</option><option value="ar">AR</option><option value="sg">Doze</option></select></div></div>
+    <button class="go" id="genSens">Gerar Sensibilidade</button>
+    <table id="sensTbl" style="margin-top:10px" hidden></table>
+    <button class="go ghost" id="copySens" hidden>Copiar tudo</button>
+  </div>
+  <div class="card">
+    <h2>Verificar Mouse & LEDs</h2>
+    <table><tr><td>Mouse OTG/BT</td><td id="mStat">Mexa o mouse</td></tr><tr><td>Polling Rate</td><td id="mHz">-- Hz</td></tr><tr><td>Último botão</td><td id="mBtn">--</td></tr></table>
+    <div class="mbtns"><div class="mb" data-b="0">Esquerdo</div><div class="mb" data-b="1">Meio</div><div class="mb" data-b="2">Direito</div><div class="mb" data-b="3">Lat 4</div><div class="mb" data-b="4">Lat 5</div><div class="mb" data-b="w">Scroll</div></div>
+    <div id="pad">Mova, clique e gire o scroll do mouse aqui</div>
+    <label>DPI sincronizada: <b id="mDpiVal">800</b></label><input id="mDpiRng" type="range" min="200" max="12800" step="100" value="800">
+    <div class="tg"><span>Prévia LED RGB</span><input type="checkbox" class="sw" id="ledOn" checked></div>
+    <div class="ledPrev" id="ledPrev"></div>
+    <div class="row2"><select id="ledMode"><option value="static">Fixo</option><option value="rainbow">Arco-íris</option></select><input id="ledCol" type="color" value="#19d3ff"></div>
+  </div>
+</section>
+
+<section class="pg" id="p4">
+  <div class="card">
+    <h2>Permissões do Aparelho</h2>
+    <div class="tg"><span>Shizuku (Cache, 720p e 90Hz sem Root)<br><small id="pmShi" style="color:var(--mut)">--</small></span><button class="smbtn cy" id="cfgShiBtn">Ativar</button></div>
+    <div class="tg"><span>Root (Magisk / KernelSU)<br><small id="pmRoot" style="color:var(--mut)">--</small></span><button class="smbtn cy" id="cfgRootBtn">Verificar</button></div>
+    <div class="tg"><span>Sobrepor outros apps (Bolinha)<br><small id="pmOv" style="color:var(--mut)">--</small></span><button class="smbtn cy" onclick="bridge('openPermScreen','overlay')">Permitir</button></div>
+    <div class="tg"><span>Alterar brilho do sistema<br><small id="pmBri" style="color:var(--mut)">--</small></span><button class="smbtn cy" onclick="bridge('openPermScreen','bri')">Permitir</button></div>
+    <div class="tg"><span>Não perturbe<br><small id="pmDnd" style="color:var(--mut)">--</small></span><button class="smbtn cy" onclick="bridge('openPermScreen','dnd')">Permitir</button></div>
+    <div class="tg"><span>Notificações e Microfone<br><small style="color:var(--mut)">Avisos e áudio no jogo</small></span><button class="smbtn cy" onclick="bridge('requestAppPermissions')">Permitir</button></div>
+  </div>
+  <div class="card">
+    <h2>Desempenho do Painel</h2>
+    <div class="tg"><span>Animações do app desligadas (0x)</span><input type="checkbox" class="sw" id="noAnimSw"></div>
+    <div class="tg"><span>Som ao otimizar jogo</span><input type="checkbox" class="sw" id="sfxSw" checked></div>
+  </div>
+</section>
+
+<nav class="tabs">
+  <button aria-selected="true" data-t="0"><span>⚡</span>Jogos</button>
+  <button aria-selected="false" data-t="1"><span>📊</span>Painel</button>
+  <button aria-selected="false" data-t="2"><span>📱</span>Tela</button>
+  <button aria-selected="false" data-t="3"><span>🎯</span>Mira</button>
+  <button aria-selected="false" data-t="4"><span>⚙️</span>Config</button>
+</nav>
+
+<div class="modal" id="appsModal"><div><h2>Escolher Aplicativo <button class="smbtn" id="closeApps">Fechar</button></h2><input id="appSearch" type="search" placeholder="Buscar aplicativo..." style="margin-bottom:10px"><div id="appsList"></div></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let S={};try{S=JSON.parse(localStorage.getItem("tm_game_v1")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("tm_game_v1",JSON.stringify(S))}catch(e){}};
+const bridge=(f,...a)=>{try{const b=window.TurboMouseBridge;if(b&&typeof b[f]==="function")return b[f](...a)}catch(e){}return null};
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),2600)}
+
+if(S.noAnim){document.documentElement.classList.add("no-anim");$("#noAnimSw").checked=true}
+$("#noAnimSw").onchange=e=>{document.documentElement.classList.toggle("no-anim",e.target.checked);S.noAnim=e.target.checked;save()};
+$("#permBtn").onclick=()=>$$(".tabs button")[4].click();
+
+let actx=null;
+function engineSound(){
+  if(!$("#sfxSw").checked)return;
+  try{
+    actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();
+    const n=actx.currentTime,g=actx.createGain(),f=actx.createBiquadFilter(),o1=actx.createOscillator(),o2=actx.createOscillator();
+    f.type="lowpass";f.Q.value=4;o1.type="sawtooth";o2.type="triangle";
+    f.frequency.setValueAtTime(160,n);f.frequency.exponentialRampToValueAtTime(1050,n+0.5);f.frequency.exponentialRampToValueAtTime(220,n+1.3);
+    o1.frequency.setValueAtTime(38,n);o1.frequency.exponentialRampToValueAtTime(148,n+0.5);o1.frequency.exponentialRampToValueAtTime(56,n+1.3);
+    o2.frequency.setValueAtTime(76,n);o2.frequency.exponentialRampToValueAtTime(296,n+0.5);o2.frequency.exponentialRampToValueAtTime(112,n+1.3);
+    g.gain.setValueAtTime(0.01,n);g.gain.linearRampToValueAtTime(0.36,n+0.06);g.gain.exponentialRampToValueAtTime(0.001,n+1.35);
+    o1.connect(f);o2.connect(f);f.connect(g);g.connect(actx.destination);o1.start(n);o2.start(n);o1.stop(n+1.4);o2.stop(n+1.4);
+  }catch(e){}
+}
+
+$$(".tabs button").forEach(b=>b.onclick=()=>{$$(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));$$(".pg").forEach((p,i)=>p.classList.toggle("on",i==b.dataset.t));window.refreshStats()});
+
+let fc=0,lt=performance.now();
+(function l(n){fc++;if(n-lt>=1000){$("#pFps").textContent=Math.round(fc*1000/(n-lt))+" FPS";fc=0;lt=n}requestAnimationFrame(l)})(lt);
+
+let oW=1080,oH=2400,oD=480;
+window.refreshStats=function(){
+  const raw=bridge("getSystemStats");if(!raw)return;
+  try{
+    const d=JSON.parse(raw);
+    $("#modeBadge").textContent=d.rootOk?"APK + Root ✓":(d.shizukuAuth?"APK + Shizuku ✓":"APK Padrão");
+    if(!S.origSet){oW=d.w;oH=d.h;oD=d.dpi;S.origSet=true;$("#rw").value=d.w;$("#rh").value=d.h;$("#rd").value=d.dpi;$("#scrOrig").textContent=`${d.w}×${d.h} · ${d.dpi} dpi`}
+    $("#stHz").textContent=`${Math.min(90,d.hz)} FPS · ${Math.round(parseFloat(d.temp))}°`;
+    $("#pHz").textContent=d.hz+" Hz";$("#pTmp").textContent=d.temp+"°C";$("#pBat").textContent=d.bat+"%";
+    $("#hudSw").checked=!!d.hudOn;$("#pCpu").textContent=d.cpuGhz;
+    $("#cpuCores").innerHTML=d.cores.map((m,i)=>`<div class="citem"><div><span>Núcleo ${i}</span><b>${m>0?m+" MHz":"Protegido"}</b></div></div>`).join("");
+    $("#pRamPct").textContent=d.ramPct+"%";$("#pRamBar").style.width=d.ramPct+"%";$("#pRamTxt").textContent=`${d.ramUsed} / ${d.ramTotal}`;
+    $("#pStoPct").textContent=d.stoPct+"%";$("#pStoBar").style.width=d.stoPct+"%";$("#pStoTxt").textContent=`${d.stoUsed} / ${d.stoTotal}`;
+    $("#scrNow").textContent=`${d.w}×${d.h} · ${d.dpi} dpi · ${d.swDp} dp`;
+    $("#pmRoot").textContent=d.rootOk?"Root Ativo ✓":"Sem Root";
+    $("#pmShi").textContent=d.shizukuAuth?"Autorizado ✓":(d.shizukuAvail?"Aberto · Toq
